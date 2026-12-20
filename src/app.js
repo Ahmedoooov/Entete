@@ -53,7 +53,7 @@
   }
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
 
-  function getStyle() { const r = document.querySelector('input[name="style"]:checked'); return r ? r.value : "tri"; }
+  function getStyle() { const r = document.querySelector('input[name="style"]:checked'); return r ? r.value : "artz"; }
   function lines(txt) { return txt.split("\n").map((s) => s.trim()).filter(Boolean); }
   function deElision(name) { return /^[AEIOUÉÈÊÂÎÔÛaeiouéèêâîôû]/.test(name) ? "d’" + name : "de " + name; }
 
@@ -90,7 +90,7 @@
   function setExample() {
     $("form").reset();
     $("ministere").value = "education";
-    document.querySelector('input[name="style"][value="tri"]').checked = true;
+    document.querySelector('input[name="style"][value="artz"]').checked = true;
     fillMinistere();
     $("academie").value = String(ACADEMIES.findIndex((a) => a.fr === "Souss-Massa"));
     fillAcademie();

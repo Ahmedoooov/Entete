@@ -163,8 +163,8 @@ input[dir="ltr"], textarea[dir="ltr"] { font-family: "BarlowL", "KufiAr", sans-s
       </label>
       <fieldset class="choices" id="styleBox">
         <legend data-i18n="l_style"></legend>
-        <label class="choice"><input type="radio" name="style" value="tri" checked><span><b data-i18n="opt_tri"></b><small data-i18n="hint_tri"></small></span></label>
-        <label class="choice"><input type="radio" name="style" value="artz"><span><b data-i18n="opt_artz"></b><small data-i18n="hint_artz"></small></span></label>
+        <label class="choice"><input type="radio" name="style" value="tri"><span><b data-i18n="opt_tri"></b><small data-i18n="hint_tri"></small></span></label>
+        <label class="choice"><input type="radio" name="style" value="artz" checked><span><b data-i18n="opt_artz"></b><small data-i18n="hint_artz"></small></span></label>
         <label class="choice"><input type="radio" name="style" value="arfr"><span><b data-i18n="opt_arfr"></b><small data-i18n="hint_arfr"></small></span></label>
       </fieldset>
       <p id="tzNote" class="note" hidden data-i18n="tzNote"></p>
@@ -632,7 +632,7 @@ const I18N = {
   }
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
 
-  function getStyle() { const r = document.querySelector('input[name="style"]:checked'); return r ? r.value : "tri"; }
+  function getStyle() { const r = document.querySelector('input[name="style"]:checked'); return r ? r.value : "artz"; }
   function lines(txt) { return txt.split("\n").map((s) => s.trim()).filter(Boolean); }
   function deElision(name) { return /^[AEIOUÉÈÊÂÎÔÛaeiouéèêâîôû]/.test(name) ? "d’" + name : "de " + name; }
 
@@ -669,7 +669,7 @@ const I18N = {
   function setExample() {
     $("form").reset();
     $("ministere").value = "education";
-    document.querySelector('input[name="style"][value="tri"]').checked = true;
+    document.querySelector('input[name="style"][value="artz"]').checked = true;
     fillMinistere();
     $("academie").value = String(ACADEMIES.findIndex((a) => a.fr === "Souss-Massa"));
     fillAcademie();
