@@ -1,0 +1,433 @@
+/* Générateur d'en-têtes officiels — tout se passe dans le navigateur.
+   Aucune donnée n'est enregistrée (pas de cookies, pas de stockage, pas d'envoi). */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const W = 2400;            // largeur de l'image (≈ 18 cm à 340 ppp)
+  const PAD = 60;
+  const GOLD = "#b8955b";
+  const INK = "#161616";
+  const F_AR = "KufiAr, BarlowL, sans-serif";
+  const F_TZ = "TifiN, BarlowL, sans-serif";
+  const F_FR = "BarlowL, KufiAr, sans-serif";
+
+  const canvas = $("canvas");
+  const coa = new Image();
+  coa.src = window.COA_SRC;
+  $("topLogo").src = window.COA_SRC;
+  $("favicon").href = window.COA_SRC;
+  if (location.protocol === "file:") $("getApp").hidden = true;
+
+  /* ---------- Remplissage des listes ---------- */
+  MINISTERES.forEach((m, i) => {
+    $("ministere").add(new Option(m.label || m.fr.join(" "), m.id));
+  });
+  ACADEMIES.forEach((a, i) => $("academie").add(new Option(a.fr.replace(/^l’/, "L’") + " — " + a.ar, String(i))));
+  $("academie").add(new Option("Autre (je tape le texte)", "autre"));
+  TYPES.forEach((t) => $("type").add(new Option(t.label, t.id)));
+
+  function lines(txt) { return txt.split("\n").map((s) => s.trim()).filter(Boolean); }
+  function deElision(name) { return /^[AEIOUÉÈÊÂÎÔÛaeiouéèêâîôû]/.test(name) ? "d’" + name : "de " + name; }
+
+  function fillMinistere() {
+    const m = MINISTERES.find((x) => x.id === $("ministere").value);
+    $("minAr").value = m.ar.join("\n");
+    $("minFr").value = m.fr.join("\n");
+    $("minTz").value = (m.tz || []).join("\n");
+    if (m.id === "autre") $("minEdit").open = true;
+    updateTzNote();
+  }
+  function updateTzNote() {
+    const needTz = $("style").value !== "arfr";
+    $("tzNote").hidden = !(needTz && !lines($("minTz").value).length);
+  }
+  function fillAcademie() {
+    const v = $("academie").value;
+    const dsel = $("direction");
+    dsel.innerHTML = "";
+    if (v === "autre") {
+      dsel.add(new Option("Autre (je tape le texte)", "autre"));
+      return;
+    }
+    const a = ACADEMIES[+v];
+    $("acaAr").value = "الأكاديمية الجهوية للتربية والتكوين لجهة " + a.ar;
+    $("acaFr").value = "Académie Régionale d’Éducation et de Formation de la Région " + (a.fr.startsWith("l’") ? "de " + a.fr : a.fr);
+    a.dp.forEach((d, i) => dsel.add(new Option(d[1] + " — " + d[0], String(i))));
+    dsel.add(new Option("Autre (je tape le texte)", "autre"));
+    fillDirection();
+  }
+  function fillDirection() {
+    const v = $("academie").value, d = $("direction").value;
+    if (v === "autre" || d === "autre") return;
+    const dp = ACADEMIES[+v].dp[+d];
+    $("dirAr").value = "المديرية الإقليمية ب" + dp[0];
+    $("dirFr").value = "Direction Provinciale " + deElision(dp[1]);
+  }
+
+  function setExample() {
+    $("form").reset();
+    $("ministere").value = "education";
+    $("style").value = "tri";
+    fillMinistere();
+    $("academie").value = String(ACADEMIES.findIndex((a) => a.fr === "Souss-Massa"));
+    fillAcademie();
+    $("direction").value = String(ACADEMIES.find((a) => a.fr === "Souss-Massa").dp.findIndex((d) => d[1] === "Inezgane-Aït Melloul"));
+    fillDirection();
+    $("type").value = "lycee";
+    $("nomAr").value = "علال الفاسي";
+    $("nomFr").value = "Allal El Fassi";
+    $("extraAr").value = ""; $("extraFr").value = "";
+  }
+
+  /* ---------- Outils de texte ---------- */
+  function font(ctx, weight, size, fam) { ctx.font = `${weight} ${size}px ${fam}`; }
+  function tw(ctx, s) { return ctx.measureText(s).width; }
+
+  // Découpe équilibrée d'un texte en au plus n lignes
+  function wrap(ctx, text, maxW, maxLines) {
+    const words = text.split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    if (tw(ctx, words.join(" ")) <= maxW || words.length === 1) return [words.join(" ")];
+    let best = null;
+    for (let n = 2; n <= Math.min(maxLines, words.length); n++) {
+      const res = bestSplit(ctx, words, n);
+      if (!best || res.max < best.max) best = res;
+      if (res.max <= maxW) return res.lines;
+    }
+    return best.lines;
+  }
+  function bestSplit(ctx, words, n) {
+    const N = words.length;
+    const width = (i, j) => tw(ctx, words.slice(i, j).join(" "));
+    const memo = new Map();
+    function go(i, k) {
+      const key = i + "," + k;
+      if (memo.has(key)) return memo.get(key);
+      let r;
+      if (k === 1) r = { max: width(i, N), cuts: [] };
+      else {
+        r = { max: Infinity, cuts: [] };
+        for (let j = i + 1; j <= N - k + 1; j++) {
+          const sub = go(j, k - 1);
+          const m = Math.max(width(i, j), sub.max);
+          if (m < r.max) r = { max: m, cuts: [j, ...sub.cuts] };
+        }
+      }
+      memo.set(key, r);
+      return r;
+    }
+    const r = go(0, n);
+    const out = [];
+    let s = 0;
+    for (const c of [...r.cuts, N]) { out.push(words.slice(s, c).join(" ")); s = c; }
+    return { max: r.max, lines: out };
+  }
+
+  // Ajuste la taille de police pour que les lignes tiennent dans maxW
+  function fit(ctx, rawLines, weight, size, fam, maxW, maxLines, minSize) {
+    let s = size, ls;
+    for (;;) {
+      font(ctx, weight, s, fam);
+      ls = rawLines.length > 1 ? rawLines : wrap(ctx, rawLines[0] || "", maxW, maxLines);
+      const mw = Math.max(0, ...ls.map((l) => tw(ctx, l)));
+      if (mw <= maxW || s <= minSize) break;
+      s -= 2;
+    }
+    return { lines: ls, size: s };
+  }
+
+  // Justification arabe par allongement (tatweel), comme sur le logo officiel
+  const DUAL = "بتثجحخسشصضطظعغفقكلمنهيئى";
+  const ARL = /[\u0620-\u064A]/;
+  function kashida(ctx, line, target) {
+    if (tw(ctx, line) >= target - 4) return line;
+    const words = line.split(" ");
+    const cand = [];
+    words.forEach((w, wi) => {
+      for (let i = w.length - 2; i >= 1; i--) {
+        const a = w[i], b = w[i + 1];
+        if (DUAL.includes(a) && ARL.test(b) && !(a === "ل" && "اأإآ".includes(b))) { cand.push({ wi, pos: i + 1 }); break; }
+      }
+    });
+    if (!cand.length) return line;
+    const picks = cand.slice(-2).reverse();
+    const count = picks.map(() => 0);
+    const build = () => words.map((w, wi) => {
+      const p = picks.findIndex((c) => c.wi === wi);
+      return p < 0 ? w : w.slice(0, picks[p].pos) + "ـ".repeat(count[p]) + w.slice(picks[p].pos);
+    }).join(" ");
+    let out = line, k = 0;
+    for (let it = 0; it < 120; it++) {
+      count[k % picks.length]++; k++;
+      const next = build();
+      if (tw(ctx, next) > target + 2) break;
+      out = next;
+    }
+    return out;
+  }
+
+  // Ligne LTR justifiée par espacement des mots
+  function drawJustified(ctx, line, x, y, target) {
+    const words = line.split(" ");
+    const sum = words.reduce((s, w) => s + tw(ctx, w), 0);
+    const space = tw(ctx, " ");
+    const gap = words.length > 1 ? (target - sum) / (words.length - 1) : 0;
+    if (words.length < 2 || gap < space || gap > space * 3.2) { ctx.fillText(line, x, y); return; }
+    let cx = x;
+    for (const w of words) { ctx.fillText(w, cx, y); cx += tw(ctx, w) + gap; }
+  }
+
+  function rule(ctx, x1, x2, y, h, color) { ctx.fillStyle = color || GOLD; ctx.fillRect(Math.min(x1, x2), y, Math.abs(x2 - x1), h); }
+
+  /* ---------- Blocs ---------- */
+  // Bloc « royaume + trait + ministère » ; align: "right" (arabe) ou "left"
+  function measureBlock(ctx, b) {
+    let h = b.titleSize * 1.25 + 34;
+    h += b.lines.length * b.size * b.lh;
+    return h;
+  }
+  function drawBlock(ctx, b, x, y) {
+    const rtl = b.align === "right";
+    ctx.direction = rtl ? "rtl" : "ltr";
+    ctx.textAlign = rtl ? "right" : "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = INK;
+    font(ctx, b.titleWeight, b.titleSize, b.fam);
+    let cy = y + b.titleSize;
+    ctx.fillText(b.title, x, cy);
+    const tW = tw(ctx, b.title);
+    cy += b.titleSize * 0.25 + 14;
+    rule(ctx, x, rtl ? x - tW - 12 : x + tW + 12, cy, 3);
+    cy += 20;
+    font(ctx, b.weight, b.size, b.fam);
+    const widths = b.lines.map((l) => tw(ctx, l));
+    const maxW = Math.max(...widths);
+    b.lines.forEach((l, i) => {
+      cy += b.size * b.lh;
+      const base = cy - b.size * (b.lh - 1) - 2;
+      const justify = rtl && b.lines.length > 1 && widths[i] > maxW * 0.85;
+      ctx.fillStyle = INK;
+      if (rtl) ctx.fillText(justify ? kashida(ctx, l, maxW) : l, x, base);
+      else if (justify) drawJustified(ctx, l, x, base, maxW);
+      else ctx.fillText(l, x, base);
+    });
+    ctx.direction = "ltr";
+  }
+
+  function state() {
+    const g = (id) => $(id).value.trim();
+    return {
+      style: g("style"),
+      minAr: lines($("minAr").value), minFr: lines($("minFr").value), minTz: lines($("minTz").value),
+      showEtab: $("showEtab").checked,
+      acaAr: g("acaAr"), acaFr: g("acaFr"), dirAr: g("dirAr"), dirFr: g("dirFr"),
+      type: TYPES.find((t) => t.id === g("type")),
+      nomAr: g("nomAr"), nomFr: g("nomFr"), extraAr: g("extraAr"), extraFr: g("extraFr"),
+      langEtab: g("langEtab"), lineBottom: $("lineBottom").checked, color: g("color"),
+    };
+  }
+
+  /* ---------- Dessin complet ---------- */
+  function render(target, opts) {
+    const s = state();
+    const bg = opts && opts.background;
+    const ctx = target.getContext("2d");
+    // première passe : mesure, deuxième passe : dessin
+    let height = 1400;
+    for (let pass = 0; pass < 2; pass++) {
+      target.width = W; target.height = height;
+      ctx.clearRect(0, 0, W, height);
+      if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, W, height); }
+      height = paint(ctx, s);
+    }
+    return target;
+  }
+
+  function paint(ctx, s) {
+    const hasTz = s.minTz.length > 0;
+    const style = (s.style !== "arfr" && !hasTz) ? "arfr" : s.style;
+    const coaH = 340;
+    const coaW = coa.naturalWidth ? coaH * coa.naturalWidth / coa.naturalHeight : coaH;
+    const sideW = (W - coaW) / 2 - PAD - 50;
+    const top = 30;
+
+    // Bloc arabe (droite)
+    const fitAr = fit(ctx, s.minAr.length ? s.minAr : [""], 400, 52, F_AR, sideW, 3, 34);
+    const ar = { align: "right", fam: F_AR, title: ROYAUME.ar, titleSize: 52, titleWeight: 400,
+      lines: fitAr.lines, size: fitAr.size, weight: 400, lh: 1.5 };
+
+    // Bloc gauche : tamazight ou français
+    let left;
+    if (style === "arfr") {
+      const f = fit(ctx, s.minFr.length ? s.minFr : [""], 400, 48, F_FR, sideW, 3, 32);
+      left = { align: "left", fam: F_FR, title: ROYAUME.fr, titleSize: 52, titleWeight: 500, lines: f.lines, size: f.size, weight: 400, lh: 1.3 };
+    } else {
+      const f = fit(ctx, s.minTz, 400, 42, F_TZ, sideW, 3, 30);
+      left = { justify: false, align: "left", fam: F_TZ, title: ROYAUME.tz, titleSize: 44, titleWeight: 400, lines: f.lines, size: f.size, weight: 400, lh: 1.55 };
+    }
+
+    const hAr = measureBlock(ctx, ar), hL = measureBlock(ctx, left);
+    const bandH = Math.max(coaH, hAr, hL);
+    const mid = top + bandH / 2;
+    if (coa.complete && coa.naturalWidth) ctx.drawImage(coa, (W - coaW) / 2, mid - coaH / 2, coaW, coaH);
+    drawBlock(ctx, ar, W - PAD, mid - hAr / 2);
+    drawBlock(ctx, left, PAD, mid - hL / 2);
+    let y = top + bandH + 30;
+
+    // Bloc français centré (présentation trilingue)
+    if (style === "tri" && s.minFr.length) {
+      ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillStyle = INK;
+      font(ctx, 700, 54, F_FR);
+      y += 54;
+      ctx.fillText(ROYAUME.fr, W / 2, y);
+      const t = tw(ctx, ROYAUME.fr);
+      rule(ctx, PAD, W / 2 - t / 2 - 36, y - 18, 4);
+      rule(ctx, W / 2 + t / 2 + 36, W - PAD, y - 18, 4);
+      const joined = s.minFr.join(" ");
+      const f = fit(ctx, [joined], 400, 50, F_FR, W - 2 * PAD - 80, 2, 34);
+      font(ctx, 400, f.size, F_FR);
+      ctx.fillStyle = INK;
+      f.lines.forEach((l) => { y += f.size * 1.25; ctx.fillText(l, W / 2, y); });
+      y += 30;
+      rule(ctx, PAD, W - PAD, y, 4);
+      y += 30;
+    }
+
+    // Partie établissement
+    if (s.showEtab) {
+      const useAr = s.langEtab !== "fr", useFr = s.langEtab !== "ar";
+      const colW = (useAr && useFr) ? (W - 2 * PAD) / 2 - 40 : W - 2 * PAD;
+      const rows = [];
+      if (s.acaAr || s.acaFr) rows.push({ ar: s.acaAr, fr: s.acaFr, bold: true, sAr: 46, sFr: 44 });
+      if (s.dirAr || s.dirFr) rows.push({ ar: s.dirAr, fr: s.dirFr, bold: false, sAr: 42, sFr: 40 });
+      if (s.extraAr || s.extraFr) rows.push({ ar: s.extraAr, fr: s.extraFr, bold: false, sAr: 42, sFr: 40 });
+      let yAr = y + 10, yFr = y + 10;
+      for (const r of rows) {
+        if (useAr && r.ar) {
+          const f = fit(ctx, [r.ar], r.bold ? 700 : 400, r.sAr, F_AR, colW, 2, 30);
+          font(ctx, r.bold ? 700 : 400, f.size, F_AR);
+          ctx.direction = "rtl"; ctx.textAlign = useFr ? "right" : "center"; ctx.fillStyle = INK;
+          f.lines.forEach((l) => { yAr += f.size * 1.55; ctx.fillText(l, useFr ? W - PAD : W / 2, yAr); });
+          yAr += 8;
+        }
+        if (useFr && r.fr) {
+          const f = fit(ctx, [r.fr], r.bold ? 600 : 400, r.sFr, F_FR, colW, 2, 30);
+          font(ctx, r.bold ? 600 : 400, f.size, F_FR);
+          ctx.direction = "ltr"; ctx.textAlign = useAr ? "left" : "center"; ctx.fillStyle = INK;
+          f.lines.forEach((l) => { yFr += f.size * 1.3; ctx.fillText(l, useAr ? PAD : W / 2, yFr); });
+          yFr += 18;
+        }
+        // garder les deux colonnes alignées ligne par ligne
+        const m = Math.max(yAr, yFr); yAr = m; yFr = m;
+      }
+      y = Math.max(yAr, yFr);
+
+      const type = s.type || TYPES[0];
+      const nameAr = [type.ar, s.nomAr].filter(Boolean).join(" ");
+      const nameFr = [type.fr, s.nomFr].filter(Boolean).join(" ");
+      const showAr = useAr && s.nomAr, showFr = useFr && s.nomFr;
+      if (showAr || showFr) {
+        y += 34;
+        // ornement : trait doré avec losange
+        const oy = y;
+        rule(ctx, W / 2 - 300, W / 2 - 22, oy, 2.5);
+        rule(ctx, W / 2 + 22, W / 2 + 300, oy, 2.5);
+        ctx.save(); ctx.translate(W / 2, oy + 1.25); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = GOLD; ctx.fillRect(-8, -8, 16, 16); ctx.restore();
+        y += 12;
+        ctx.fillStyle = s.color;
+        if (showAr) {
+          const f = fit(ctx, [nameAr], 700, 62, F_AR, W - 2 * PAD, 2, 36);
+          font(ctx, 700, f.size, F_AR); ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.fillStyle = s.color;
+          f.lines.forEach((l) => { y += f.size * 1.6; ctx.fillText(l, W / 2, y); });
+        }
+        if (showFr) {
+          const f = fit(ctx, [nameFr], 600, 50, F_FR, W - 2 * PAD, 2, 32);
+          font(ctx, 600, f.size, F_FR); ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillStyle = s.color;
+          f.lines.forEach((l) => { y += f.size * (showAr ? 1.3 : 1.5); ctx.fillText(l, W / 2, y); });
+        }
+      }
+    }
+
+    y += 34;
+    if (s.lineBottom) { rule(ctx, PAD, W - PAD, y, 4); y += 4; }
+    y += 16;
+    ctx.direction = "ltr";
+    return Math.ceil(y);
+  }
+
+  /* ---------- Aperçu en direct ---------- */
+  let pending = false;
+  function refresh() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; render(canvas); });
+  }
+
+  /* ---------- Téléchargements ---------- */
+  function fileBase() {
+    const s = state();
+    const base = (s.nomFr || "entete").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+    return "entete-" + (base || "officiel");
+  }
+  function save(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  function toBlob(c, type, q) { return new Promise((res) => c.toBlob(res, type, q)); }
+  function say(t) { $("msg").textContent = t; clearTimeout(say.t); say.t = setTimeout(() => ($("msg").textContent = ""), 5000); }
+
+  $("dlPng").addEventListener("click", async () => {
+    const c = render(document.createElement("canvas"));
+    save(await toBlob(c, "image/png"), fileBase() + ".png");
+    say("Image PNG téléchargée.");
+  });
+  $("dlJpg").addEventListener("click", async () => {
+    const c = render(document.createElement("canvas"), { background: "#ffffff" });
+    save(await toBlob(c, "image/jpeg", 0.95), fileBase() + ".jpg");
+    say("Image JPG téléchargée.");
+  });
+  $("dlDocx").addEventListener("click", async () => {
+    const c = render(document.createElement("canvas"), { background: "#ffffff" });
+    const png = new Uint8Array(await (await toBlob(c, "image/png")).arrayBuffer());
+    save(window.buildDocx(png, c.width, c.height), fileBase() + ".docx");
+    say("Document Word téléchargé.");
+  });
+  $("copy").addEventListener("click", async () => {
+    try {
+      const c = render(document.createElement("canvas"), { background: "#ffffff" });
+      const item = new ClipboardItem({ "image/png": toBlob(c, "image/png") });
+      await navigator.clipboard.write([item]);
+      say("Image copiée. Collez-la dans Word avec Ctrl+V.");
+    } catch (e) {
+      say("La copie n’est pas possible dans ce navigateur. Utilisez le bouton PNG.");
+    }
+  });
+
+  /* ---------- Événements ---------- */
+  $("form").addEventListener("submit", (e) => e.preventDefault());
+  $("ministere").addEventListener("change", () => { fillMinistere(); refresh(); });
+  $("style").addEventListener("change", () => { updateTzNote(); refresh(); });
+  $("academie").addEventListener("change", () => { fillAcademie(); refresh(); });
+  $("direction").addEventListener("change", () => { fillDirection(); refresh(); });
+  $("showEtab").addEventListener("change", () => { $("etabFields").hidden = !$("showEtab").checked; refresh(); });
+  $("minTz").addEventListener("input", updateTzNote);
+  $("resetBtn").addEventListener("click", () => { setExample(); $("etabFields").hidden = false; refresh(); });
+  $("form").addEventListener("input", refresh);
+  $("form").addEventListener("change", refresh);
+
+  setExample();
+  const ready = [
+    document.fonts.load(`400 40px ${F_AR}`, "المملكة"), document.fonts.load(`700 40px ${F_AR}`, "المملكة"),
+    document.fonts.load(`400 40px ${F_TZ}`, "ⵜⴰⴳⵍⴷⵉⵜ"),
+    document.fonts.load(`400 40px ${F_FR}`, "Royaume"), document.fonts.load(`500 40px ${F_FR}`, "Royaume"),
+    document.fonts.load(`600 40px ${F_FR}`, "Royaume"), document.fonts.load(`700 40px ${F_FR}`, "Royaume"),
+    new Promise((r) => { if (coa.complete) r(); else { coa.onload = r; coa.onerror = r; } }),
+  ];
+  render(canvas);
+  Promise.all(ready).then(() => document.fonts.ready).then(refresh);
+})();
