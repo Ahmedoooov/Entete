@@ -9,11 +9,11 @@ html = (src / "index.html").read_text()
 html = html.replace('<link rel="stylesheet" href="style.css">', "<style>\n" + css + "\n</style>")
 coa = b64("assets/armoiries.png", "image/png")
 def inline(name, body): return f'<script src="{name}"></script>', "<script>\n" + body + "\n</script>"
-for name in ["assets.js", "data.js", "docx.js", "app.js"]:
+for name in ["assets.js", "data.js", "i18n.js", "docx.js", "app.js"]:
     body = f'window.COA_SRC = "{coa}";' if name == "assets.js" else (src / name).read_text()
     a, b = inline(name, body)
     assert a in html, name
     html = html.replace(a, b)
-assert "</script" not in "".join((src / n).read_text() for n in ["data.js", "docx.js", "app.js"])
+assert "</script" not in "".join((src / n).read_text() for n in ["data.js", "i18n.js", "docx.js", "app.js"])
 (root / "index.html").write_text(html)
 print("index.html", len(html) // 1024, "Ko")

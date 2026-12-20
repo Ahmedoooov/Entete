@@ -93,9 +93,20 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 20
 }
 
 .get-app {
-  margin-inline-start: auto; text-decoration: none; color: var(--green); border: 1px solid var(--green);
+  text-decoration: none; color: var(--green); border: 1px solid var(--green);
   border-radius: 10px; padding: 8px 14px; font-weight: 600; text-align: center; line-height: 1.2;
 }
 .get-app small { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); }
 .get-app:hover { background: #eef6f1; }
-@media (max-width: 640px) { .top { flex-wrap: wrap; } .get-app { margin-inline-start: 0; width: 100%; } }
+@media (max-width: 760px) { .top { flex-wrap: wrap; } .top-right { width: 100%; margin-inline-start: 0; justify-content: space-between; } }
+
+.top-right { margin-inline-start: auto; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.langs { display: inline-flex; border: 1px solid #cfc6b4; border-radius: 10px; overflow: hidden; }
+.langs button { border: 0; border-radius: 0; padding: 8px 12px; font-weight: 500; background: #fff; }
+.langs button + button { border-inline-start: 1px solid #e3dccd; }
+.langs button[aria-pressed="true"] { background: var(--green); color: #fff; }
+html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] select { font-family: "KufiAr", "BarlowL", sans-serif; }
+html[lang="ar"] body { font-size: 16px; line-height: 1.7; }
+[dir="rtl"] .arrow { transform: scaleX(-1); }
+input[dir="ltr"], textarea[dir="ltr"] { font-family: "BarlowL", "KufiAr", sans-serif; }
+.tz-in { font-family: "TifiN", "BarlowL", sans-serif !important; }

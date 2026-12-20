@@ -19,13 +19,39 @@
   $("favicon").href = window.COA_SRC;
   if (location.protocol === "file:") $("getApp").hidden = true;
 
+  /* ---------- Langue de l'interface (non enregistrée) ---------- */
+  let LANG = (navigator.language || "fr").slice(0, 2);
+  if (!I18N[LANG]) LANG = "fr";
+  const T = (k) => I18N[LANG][k] || I18N.fr[k] || k;
+
   /* ---------- Remplissage des listes ---------- */
-  MINISTERES.forEach((m, i) => {
-    $("ministere").add(new Option(m.label || m.fr.join(" "), m.id));
-  });
-  ACADEMIES.forEach((a, i) => $("academie").add(new Option(a.fr.replace(/^l’/, "L’") + " — " + a.ar, String(i))));
-  $("academie").add(new Option("Autre (je tape le texte)", "autre"));
-  TYPES.forEach((t) => $("type").add(new Option(t.label, t.id)));
+  function fillSelect(sel, items) {
+    const keep = sel.value;
+    sel.innerHTML = "";
+    items.forEach(([label, value]) => sel.add(new Option(label, value)));
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  }
+  function buildLists() {
+    fillSelect($("ministere"), MINISTERES.map((m) => [m.id === "autre" ? T("otherMin") : (LANG === "ar" ? m.ar.join(" ") : m.fr.join(" ")), m.id]));
+    fillSelect($("academie"), [...ACADEMIES.map((a, i) => [LANG === "ar" ? a.ar : a.fr.replace(/^l’/, "L’"), String(i)]), [T("other"), "autre"]]);
+    fillSelect($("type"), TYPES.map((t) => [t.id === "aucun" ? T("t_aucun") : (LANG === "ar" ? T("t_" + t.id) : T("t_" + t.id) + " — " + I18N.ar["t_" + t.id]), t.id]));
+    buildDirections();
+  }
+  function buildDirections() {
+    const v = $("academie").value;
+    const items = v === "autre" || v === "" ? [] : ACADEMIES[+v].dp.map((d, i) => [LANG === "ar" ? d[0] : d[1], String(i)]);
+    fillSelect($("direction"), [...items, [T("other"), "autre"]]);
+  }
+  function applyLang(lang) {
+    LANG = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = T(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = T(el.dataset.i18nHtml)));
+    document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    buildLists();
+  }
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
 
   function lines(txt) { return txt.split("\n").map((s) => s.trim()).filter(Boolean); }
   function deElision(name) { return /^[AEIOUÉÈÊÂÎÔÛaeiouéèêâîôû]/.test(name) ? "d’" + name : "de " + name; }
@@ -44,17 +70,12 @@
   }
   function fillAcademie() {
     const v = $("academie").value;
-    const dsel = $("direction");
-    dsel.innerHTML = "";
-    if (v === "autre") {
-      dsel.add(new Option("Autre (je tape le texte)", "autre"));
-      return;
-    }
+    buildDirections();
+    if (v === "autre") return;
     const a = ACADEMIES[+v];
     $("acaAr").value = "الأكاديمية الجهوية للتربية والتكوين لجهة " + a.ar;
     $("acaFr").value = "Académie Régionale d’Éducation et de Formation de la Région " + (a.fr.startsWith("l’") ? "de " + a.fr : a.fr);
-    a.dp.forEach((d, i) => dsel.add(new Option(d[1] + " — " + d[0], String(i))));
-    dsel.add(new Option("Autre (je tape le texte)", "autre"));
+    $("direction").value = "0";
     fillDirection();
   }
   function fillDirection() {
@@ -384,27 +405,27 @@
   $("dlPng").addEventListener("click", async () => {
     const c = render(document.createElement("canvas"));
     save(await toBlob(c, "image/png"), fileBase() + ".png");
-    say("Image PNG téléchargée.");
+    say(T("m_png"));
   });
   $("dlJpg").addEventListener("click", async () => {
     const c = render(document.createElement("canvas"), { background: "#ffffff" });
     save(await toBlob(c, "image/jpeg", 0.95), fileBase() + ".jpg");
-    say("Image JPG téléchargée.");
+    say(T("m_jpg"));
   });
   $("dlDocx").addEventListener("click", async () => {
     const c = render(document.createElement("canvas"), { background: "#ffffff" });
     const png = new Uint8Array(await (await toBlob(c, "image/png")).arrayBuffer());
     save(window.buildDocx(png, c.width, c.height), fileBase() + ".docx");
-    say("Document Word téléchargé.");
+    say(T("m_docx"));
   });
   $("copy").addEventListener("click", async () => {
     try {
       const c = render(document.createElement("canvas"), { background: "#ffffff" });
       const item = new ClipboardItem({ "image/png": toBlob(c, "image/png") });
       await navigator.clipboard.write([item]);
-      say("Image copiée. Collez-la dans Word avec Ctrl+V.");
+      say(T("m_copy"));
     } catch (e) {
-      say("La copie n’est pas possible dans ce navigateur. Utilisez le bouton PNG.");
+      say(T("m_copyFail"));
     }
   });
 
@@ -420,6 +441,7 @@
   $("form").addEventListener("input", refresh);
   $("form").addEventListener("change", refresh);
 
+  applyLang(LANG);
   setExample();
   const ready = [
     document.fonts.load(`400 40px ${F_AR}`, "المملكة"), document.fonts.load(`700 40px ${F_AR}`, "المملكة"),

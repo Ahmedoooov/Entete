@@ -1,134 +1,137 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>En-tête officiel · الترويسة الرسمية</title>
+<title>En-tête officiel · الترويسة الرسمية · Official header</title>
 <link rel="icon" id="favicon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <img id="topLogo" alt="" class="top-logo">
-  <div>
-    <h1>Créer l’en-tête officiel de votre établissement</h1>
-    <p class="ar" dir="rtl">إنشاء الترويسة الرسمية لمؤسستكم</p>
+  <h1 data-i18n="title">Créer l’en-tête officiel de votre établissement</h1>
+  <div class="top-right">
+    <div class="langs" role="group" aria-label="Langue · اللغة · Language">
+      <button type="button" data-lang="ar" lang="ar" class="ar">العربية</button>
+      <button type="button" data-lang="fr" lang="fr">Français</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+    <a id="getApp" class="get-app" href="https://ahmedoooov.github.io/Entete/index.html" download="entete-maroc.html"><span data-i18n="getApp">⬇ Télécharger l’application</span><small data-i18n="getAppSmall">fonctionne sans Internet</small></a>
   </div>
-  <a id="getApp" class="get-app" href="https://ahmedoooov.github.io/Entete/index.html" download="entete-maroc.html" title="Pour l’utiliser sans Internet : ouvrez le fichier téléchargé dans votre navigateur">⬇ Télécharger l’application<small>fonctionne sans Internet</small></a>
 </header>
 
 <main>
-  <section class="guide" aria-label="Mode d’emploi">
-    <div class="step"><span class="num">1</span><div><b>Choisissez</b> le ministère et la présentation.<div class="ar" dir="rtl">اختاروا الوزارة وشكل الترويسة</div></div></div>
+  <section class="guide" aria-label="Guide">
+    <div class="step"><span class="num">1</span><div data-i18n-html="s1"></div></div>
     <div class="arrow" aria-hidden="true">➜</div>
-    <div class="step"><span class="num">2</span><div><b>Remplissez</b> l’académie, la direction et l’établissement. L’aperçu change en direct.<div class="ar" dir="rtl">املؤوا الأكاديمية والمديرية والمؤسسة</div></div></div>
+    <div class="step"><span class="num">2</span><div data-i18n-html="s2"></div></div>
     <div class="arrow" aria-hidden="true">➜</div>
-    <div class="step"><span class="num">3</span><div><b>Téléchargez</b> en image (PNG, JPG) ou en document Word, ou copiez l’image et collez-la dans Word.<div class="ar" dir="rtl">حمّلوا الصورة أو ملف Word أو انسخوا الصورة</div></div></div>
-    <p class="privacy">🔒 Rien n’est enregistré ni envoyé : tout reste dans votre navigateur et disparaît quand vous fermez la page. <span class="ar" dir="rtl">لا يتم حفظ أو إرسال أي معلومة.</span></p>
+    <div class="step"><span class="num">3</span><div data-i18n-html="s3"></div></div>
+    <p class="privacy" data-i18n="privacy"></p>
   </section>
 
   <div class="layout">
     <form id="form" class="panel form" autocomplete="off">
-      <h2>1. Ministère et présentation</h2>
-      <label>Ministère <span class="ar">الوزارة</span>
+      <h2 data-i18n="h_min"></h2>
+      <label><span data-i18n="l_min"></span>
         <select id="ministere"></select>
       </label>
-      <label>Présentation <span class="ar">اللغات</span>
+      <label><span data-i18n="l_style"></span>
         <select id="style">
-          <option value="tri">Arabe, tamazight et français</option>
-          <option value="arfr">Arabe et français</option>
-          <option value="artz">Arabe et tamazight</option>
+          <option value="tri" data-i18n="opt_tri"></option>
+          <option value="arfr" data-i18n="opt_arfr"></option>
+          <option value="artz" data-i18n="opt_artz"></option>
         </select>
       </label>
-      <p id="tzNote" class="note" hidden>Le texte en tamazight de ce ministère n’est pas fourni. Vous pouvez le coller dans « Modifier le nom du ministère » ci-dessous, sinon l’en-tête s’affiche en arabe et français.</p>
+      <p id="tzNote" class="note" hidden data-i18n="tzNote"></p>
 
       <details id="minEdit">
-        <summary>Modifier le nom du ministère (une ligne par ligne)</summary>
-        <label>Arabe <textarea id="minAr" dir="rtl" rows="2" class="ar-in"></textarea></label>
-        <label>Français <textarea id="minFr" rows="3"></textarea></label>
-        <label>Tamazight (tifinagh) <textarea id="minTz" rows="2" class="tz-in"></textarea></label>
+        <summary data-i18n="minEditSum"></summary>
+        <label><span data-i18n="l_minAr"></span> <textarea id="minAr" dir="rtl" rows="2" class="ar-in"></textarea></label>
+        <label><span data-i18n="l_minFr"></span> <textarea id="minFr" dir="ltr" rows="3"></textarea></label>
+        <label><span data-i18n="l_minTz"></span> <textarea id="minTz" dir="ltr" rows="2" class="tz-in"></textarea></label>
       </details>
 
-      <h2>2. Votre établissement</h2>
-      <label class="check"><input type="checkbox" id="showEtab" checked> Afficher la partie académie et établissement</label>
+      <h2 data-i18n="h_etab"></h2>
+      <label class="check"><input type="checkbox" id="showEtab" checked> <span data-i18n="showEtab"></span></label>
       <div id="etabFields">
-        <label>Académie régionale <span class="ar">الأكاديمية الجهوية</span>
+        <label><span data-i18n="l_aca"></span>
           <select id="academie"></select>
         </label>
         <div class="pair">
-          <label>Texte en arabe <input id="acaAr" dir="rtl" class="ar-in"></label>
-          <label>Texte en français <input id="acaFr"></label>
+          <label><span data-i18n="l_txtAr"></span> <input id="acaAr" dir="rtl" class="ar-in"></label>
+          <label><span data-i18n="l_txtFr"></span> <input id="acaFr" dir="ltr"></label>
         </div>
 
-        <label>Direction provinciale <span class="ar">المديرية الإقليمية</span>
+        <label><span data-i18n="l_dir"></span>
           <select id="direction"></select>
         </label>
         <div class="pair">
-          <label>Texte en arabe <input id="dirAr" dir="rtl" class="ar-in"></label>
-          <label>Texte en français <input id="dirFr"></label>
+          <label><span data-i18n="l_txtAr"></span> <input id="dirAr" dir="rtl" class="ar-in"></label>
+          <label><span data-i18n="l_txtFr"></span> <input id="dirFr" dir="ltr"></label>
         </div>
 
-        <label>Type d’établissement <span class="ar">نوع المؤسسة</span>
+        <label><span data-i18n="l_type"></span>
           <select id="type"></select>
         </label>
         <div class="pair">
-          <label>Nom en arabe <input id="nomAr" dir="rtl" class="ar-in"></label>
-          <label>Nom en français <input id="nomFr"></label>
+          <label><span data-i18n="l_nomAr"></span> <input id="nomAr" dir="rtl" class="ar-in"></label>
+          <label><span data-i18n="l_nomFr"></span> <input id="nomFr" dir="ltr"></label>
         </div>
 
         <details>
-          <summary>Ligne supplémentaire (facultatif), par exemple un service</summary>
+          <summary data-i18n="extraSum"></summary>
           <div class="pair">
-            <label>En arabe <input id="extraAr" dir="rtl" class="ar-in" placeholder="مثال: مصلحة الموارد البشرية"></label>
-            <label>En français <input id="extraFr" placeholder="Ex. : Service des ressources humaines"></label>
+            <label><span data-i18n="l_inAr"></span> <input id="extraAr" dir="rtl" class="ar-in" placeholder="مثال: مصلحة الموارد البشرية"></label>
+            <label><span data-i18n="l_inFr"></span> <input id="extraFr" dir="ltr" placeholder="Ex. : Service des ressources humaines"></label>
           </div>
         </details>
 
-        <label>Langues de cette partie
+        <label><span data-i18n="l_langEtab"></span>
           <select id="langEtab">
-            <option value="both">Arabe et français</option>
-            <option value="ar">Arabe seulement</option>
-            <option value="fr">Français seulement</option>
+            <option value="both" data-i18n="opt_both"></option>
+            <option value="ar" data-i18n="opt_ar"></option>
+            <option value="fr" data-i18n="opt_fr"></option>
           </select>
         </label>
       </div>
 
-      <h2>3. Finitions</h2>
-      <label class="check"><input type="checkbox" id="lineBottom" checked> Trait doré en bas de l’en-tête</label>
-      <label>Couleur du nom de l’établissement
+      <h2 data-i18n="h_fin"></h2>
+      <label class="check"><input type="checkbox" id="lineBottom" checked> <span data-i18n="lineBottom"></span></label>
+      <label><span data-i18n="l_color"></span>
         <select id="color">
-          <option value="#0b5d35">Vert</option>
-          <option value="#1b1b1b">Noir</option>
-          <option value="#173a6b">Bleu</option>
-          <option value="#9a7434">Doré</option>
+          <option value="#0b5d35" data-i18n="c_green"></option>
+          <option value="#1b1b1b" data-i18n="c_black"></option>
+          <option value="#173a6b" data-i18n="c_blue"></option>
+          <option value="#9a7434" data-i18n="c_gold"></option>
         </select>
       </label>
-      <button type="button" id="resetBtn" class="ghost">Revenir à l’exemple</button>
+      <button type="button" id="resetBtn" class="ghost" data-i18n="reset"></button>
     </form>
 
-    <section class="panel preview-panel" aria-label="Aperçu">
-      <h2>Aperçu <span class="ar">معاينة</span></h2>
-      <div class="paper"><canvas id="canvas" aria-label="Aperçu de l’en-tête"></canvas></div>
+    <section class="panel preview-panel">
+      <h2 data-i18n="h_preview"></h2>
+      <div class="paper" dir="ltr"><canvas id="canvas"></canvas></div>
       <div class="downloads">
-        <button type="button" id="dlPng" class="primary">⬇ Image PNG</button>
-        <button type="button" id="dlJpg">⬇ Image JPG</button>
-        <button type="button" id="dlDocx">⬇ Document Word</button>
-        <button type="button" id="copy">⧉ Copier l’image</button>
+        <button type="button" id="dlPng" class="primary" data-i18n="dlPng"></button>
+        <button type="button" id="dlJpg" data-i18n="dlJpg"></button>
+        <button type="button" id="dlDocx" data-i18n="dlDocx"></button>
+        <button type="button" id="copy" data-i18n="copy"></button>
       </div>
       <p id="msg" class="msg" role="status"></p>
-      <p class="hint">Dans Word : collez l’image (Ctrl+V) puis ajustez sa largeur. Le document Word contient déjà l’en-tête en haut de chaque page.</p>
+      <p class="hint" data-i18n="hint"></p>
     </section>
   </div>
 </main>
 
-<footer>
-  Outil gratuit et non officiel, sans compte ni base de données. Polices libres : Noto Kufi Arabic, Noto Sans Tifinagh, Barlow (licence SIL OFL).
-</footer>
+<footer data-i18n="footer"></footer>
 
 <script src="assets.js"></script>
 <script src="data.js"></script>
+<script src="i18n.js"></script>
 <script src="docx.js"></script>
 <script src="app.js"></script>
 </body>
