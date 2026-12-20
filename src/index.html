@@ -39,13 +39,12 @@
       <label><span data-i18n="l_min"></span>
         <select id="ministere"></select>
       </label>
-      <label><span data-i18n="l_style"></span>
-        <select id="style">
-          <option value="tri" data-i18n="opt_tri"></option>
-          <option value="arfr" data-i18n="opt_arfr"></option>
-          <option value="artz" data-i18n="opt_artz"></option>
-        </select>
-      </label>
+      <fieldset class="choices" id="styleBox">
+        <legend data-i18n="l_style"></legend>
+        <label class="choice"><input type="radio" name="style" value="tri" checked><span><b data-i18n="opt_tri"></b><small data-i18n="hint_tri"></small></span></label>
+        <label class="choice"><input type="radio" name="style" value="artz"><span><b data-i18n="opt_artz"></b><small data-i18n="hint_artz"></small></span></label>
+        <label class="choice"><input type="radio" name="style" value="arfr"><span><b data-i18n="opt_arfr"></b><small data-i18n="hint_arfr"></small></span></label>
+      </fieldset>
       <p id="tzNote" class="note" hidden data-i18n="tzNote"></p>
 
       <details id="minEdit">

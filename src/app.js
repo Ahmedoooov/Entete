@@ -53,6 +53,7 @@
   }
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
 
+  function getStyle() { const r = document.querySelector('input[name="style"]:checked'); return r ? r.value : "tri"; }
   function lines(txt) { return txt.split("\n").map((s) => s.trim()).filter(Boolean); }
   function deElision(name) { return /^[AEIOUÉÈÊÂÎÔÛaeiouéèêâîôû]/.test(name) ? "d’" + name : "de " + name; }
 
@@ -65,7 +66,7 @@
     updateTzNote();
   }
   function updateTzNote() {
-    const needTz = $("style").value !== "arfr";
+    const needTz = getStyle() !== "arfr";
     $("tzNote").hidden = !(needTz && !lines($("minTz").value).length);
   }
   function fillAcademie() {
@@ -89,7 +90,7 @@
   function setExample() {
     $("form").reset();
     $("ministere").value = "education";
-    $("style").value = "tri";
+    document.querySelector('input[name="style"][value="tri"]').checked = true;
     fillMinistere();
     $("academie").value = String(ACADEMIES.findIndex((a) => a.fr === "Souss-Massa"));
     fillAcademie();
@@ -239,7 +240,7 @@
   function state() {
     const g = (id) => $(id).value.trim();
     return {
-      style: g("style"),
+      style: getStyle(),
       minAr: lines($("minAr").value), minFr: lines($("minFr").value), minTz: lines($("minTz").value),
       showEtab: $("showEtab").checked,
       acaAr: g("acaAr"), acaFr: g("acaFr"), dirAr: g("dirAr"), dirFr: g("dirFr"),
@@ -432,7 +433,7 @@
   /* ---------- Événements ---------- */
   $("form").addEventListener("submit", (e) => e.preventDefault());
   $("ministere").addEventListener("change", () => { fillMinistere(); refresh(); });
-  $("style").addEventListener("change", () => { updateTzNote(); refresh(); });
+  $("styleBox").addEventListener("change", () => { updateTzNote(); refresh(); });
   $("academie").addEventListener("change", () => { fillAcademie(); refresh(); });
   $("direction").addEventListener("change", () => { fillDirection(); refresh(); });
   $("showEtab").addEventListener("change", () => { $("etabFields").hidden = !$("showEtab").checked; refresh(); });

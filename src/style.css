@@ -110,3 +110,11 @@ html[lang="ar"] body { font-size: 16px; line-height: 1.7; }
 [dir="rtl"] .arrow { transform: scaleX(-1); }
 input[dir="ltr"], textarea[dir="ltr"] { font-family: "BarlowL", "KufiAr", sans-serif; }
 .tz-in { font-family: "TifiN", "BarlowL", sans-serif !important; }
+
+.choices { border: 0; padding: 0; margin: 10px 0; }
+.choices legend { font-weight: 600; font-size: .95rem; margin-bottom: 6px; padding: 0; }
+.choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #cfc6b4; border-radius: 10px; padding: 9px 12px; margin: 6px 0; cursor: pointer; font-weight: 400; }
+.choice input { width: auto; margin: 4px 0 0; accent-color: var(--green); }
+.choice b { display: block; font-weight: 600; }
+.choice small { display: block; color: var(--muted); font-size: .85rem; }
+.choice:has(input:checked) { border-color: var(--green); background: #eef6f1; }

@@ -121,6 +121,14 @@ html[lang="ar"] body { font-size: 16px; line-height: 1.7; }
 input[dir="ltr"], textarea[dir="ltr"] { font-family: "BarlowL", "KufiAr", sans-serif; }
 .tz-in { font-family: "TifiN", "BarlowL", sans-serif !important; }
 
+.choices { border: 0; padding: 0; margin: 10px 0; }
+.choices legend { font-weight: 600; font-size: .95rem; margin-bottom: 6px; padding: 0; }
+.choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #cfc6b4; border-radius: 10px; padding: 9px 12px; margin: 6px 0; cursor: pointer; font-weight: 400; }
+.choice input { width: auto; margin: 4px 0 0; accent-color: var(--green); }
+.choice b { display: block; font-weight: 600; }
+.choice small { display: block; color: var(--muted); font-size: .85rem; }
+.choice:has(input:checked) { border-color: var(--green); background: #eef6f1; }
+
 </style>
 </head>
 <body>
@@ -153,13 +161,12 @@ input[dir="ltr"], textarea[dir="ltr"] { font-family: "BarlowL", "KufiAr", sans-s
       <label><span data-i18n="l_min"></span>
         <select id="ministere"></select>
       </label>
-      <label><span data-i18n="l_style"></span>
-        <select id="style">
-          <option value="tri" data-i18n="opt_tri"></option>
-          <option value="arfr" data-i18n="opt_arfr"></option>
-          <option value="artz" data-i18n="opt_artz"></option>
-        </select>
-      </label>
+      <fieldset class="choices" id="styleBox">
+        <legend data-i18n="l_style"></legend>
+        <label class="choice"><input type="radio" name="style" value="tri" checked><span><b data-i18n="opt_tri"></b><small data-i18n="hint_tri"></small></span></label>
+        <label class="choice"><input type="radio" name="style" value="artz"><span><b data-i18n="opt_artz"></b><small data-i18n="hint_artz"></small></span></label>
+        <label class="choice"><input type="radio" name="style" value="arfr"><span><b data-i18n="opt_arfr"></b><small data-i18n="hint_arfr"></small></span></label>
+      </fieldset>
       <p id="tzNote" class="note" hidden data-i18n="tzNote"></p>
 
       <details id="minEdit">
@@ -345,7 +352,8 @@ const I18N = {
     s3: "<b>Téléchargez</b> en image (PNG, JPG) ou en document Word, ou copiez l’image et collez-la dans Word.",
     privacy: "🔒 Rien n’est enregistré ni envoyé : tout reste dans votre navigateur et disparaît quand vous fermez la page.",
     h_min: "1. Ministère et langues", l_min: "Ministère", l_style: "Langues de l’en-tête",
-    opt_tri: "Arabe, tamazight et français", opt_arfr: "Arabe et français", opt_artz: "Arabe et tamazight",
+    opt_tri: "3 langues : arabe, tamazight et français", opt_artz: "2 langues : arabe et tamazight", opt_arfr: "2 langues : arabe et français",
+    hint_tri: "Le logo officiel complet", hint_artz: "En-tête plus court, comme dans beaucoup d’établissements", hint_arfr: "En-tête plus court, avec le français",
     tzNote: "Le texte en tamazight de ce ministère n’est pas fourni. Vous pouvez le coller dans « Modifier le nom du ministère », sinon l’en-tête s’affiche en arabe et français.",
     minEditSum: "Modifier le nom du ministère (une ligne par ligne)",
     l_minAr: "Arabe", l_minFr: "Français", l_minTz: "Tamazight (tifinagh)",
@@ -373,7 +381,8 @@ const I18N = {
     s3: "<b>Download</b> it as an image (PNG, JPG) or a Word document, or copy the image and paste it into Word.",
     privacy: "🔒 Nothing is saved or sent: everything stays in your browser and is gone when you close the page.",
     h_min: "1. Ministry and languages", l_min: "Ministry", l_style: "Header languages",
-    opt_tri: "Arabic, Tamazight and French", opt_arfr: "Arabic and French", opt_artz: "Arabic and Tamazight",
+    opt_tri: "3 languages: Arabic, Tamazight and French", opt_artz: "2 languages: Arabic and Tamazight", opt_arfr: "2 languages: Arabic and French",
+    hint_tri: "The full official logo", hint_artz: "Shorter header, as many schools use", hint_arfr: "Shorter header, with French",
     tzNote: "The Tamazight text for this ministry isn’t included. You can paste it in “Edit the ministry name”, otherwise the header shows Arabic and French.",
     minEditSum: "Edit the ministry name (one line per line)",
     l_minAr: "Arabic", l_minFr: "French", l_minTz: "Tamazight (Tifinagh)",
@@ -401,7 +410,8 @@ const I18N = {
     s3: "<b>حمّل</b> الترويسة كصورة (PNG أو JPG) أو كملف Word، أو انسخ الصورة والصقها في Word.",
     privacy: "🔒 لا يتم حفظ أو إرسال أي معلومة: كل شيء يبقى في متصفحك ويختفي عند إغلاق الصفحة.",
     h_min: "1. الوزارة واللغات", l_min: "الوزارة", l_style: "لغات الترويسة",
-    opt_tri: "العربية والأمازيغية والفرنسية", opt_arfr: "العربية والفرنسية", opt_artz: "العربية والأمازيغية",
+    opt_tri: "3 لغات: العربية والأمازيغية والفرنسية", opt_artz: "لغتان: العربية والأمازيغية", opt_arfr: "لغتان: العربية والفرنسية",
+    hint_tri: "الشعار الرسمي كاملاً", hint_artz: "ترويسة أقصر، كما في كثير من المؤسسات", hint_arfr: "ترويسة أقصر، مع الفرنسية",
     tzNote: "النص الأمازيغي لهذه الوزارة غير متوفر. يمكنك لصقه في «تعديل اسم الوزارة»، وإلا تظهر الترويسة بالعربية والفرنسية.",
     minEditSum: "تعديل اسم الوزارة (سطر في كل سطر)",
     l_minAr: "بالعربية", l_minFr: "بالفرنسية", l_minTz: "بالأمازيغية (تيفيناغ)",
@@ -622,6 +632,7 @@ const I18N = {
   }
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
 
+  function getStyle() { const r = document.querySelector('input[name="style"]:checked'); return r ? r.value : "tri"; }
   function lines(txt) { return txt.split("\n").map((s) => s.trim()).filter(Boolean); }
   function deElision(name) { return /^[AEIOUÉÈÊÂÎÔÛaeiouéèêâîôû]/.test(name) ? "d’" + name : "de " + name; }
 
@@ -634,7 +645,7 @@ const I18N = {
     updateTzNote();
   }
   function updateTzNote() {
-    const needTz = $("style").value !== "arfr";
+    const needTz = getStyle() !== "arfr";
     $("tzNote").hidden = !(needTz && !lines($("minTz").value).length);
   }
   function fillAcademie() {
@@ -658,7 +669,7 @@ const I18N = {
   function setExample() {
     $("form").reset();
     $("ministere").value = "education";
-    $("style").value = "tri";
+    document.querySelector('input[name="style"][value="tri"]').checked = true;
     fillMinistere();
     $("academie").value = String(ACADEMIES.findIndex((a) => a.fr === "Souss-Massa"));
     fillAcademie();
@@ -808,7 +819,7 @@ const I18N = {
   function state() {
     const g = (id) => $(id).value.trim();
     return {
-      style: g("style"),
+      style: getStyle(),
       minAr: lines($("minAr").value), minFr: lines($("minFr").value), minTz: lines($("minTz").value),
       showEtab: $("showEtab").checked,
       acaAr: g("acaAr"), acaFr: g("acaFr"), dirAr: g("dirAr"), dirFr: g("dirFr"),
@@ -1001,7 +1012,7 @@ const I18N = {
   /* ---------- Événements ---------- */
   $("form").addEventListener("submit", (e) => e.preventDefault());
   $("ministere").addEventListener("change", () => { fillMinistere(); refresh(); });
-  $("style").addEventListener("change", () => { updateTzNote(); refresh(); });
+  $("styleBox").addEventListener("change", () => { updateTzNote(); refresh(); });
   $("academie").addEventListener("change", () => { fillAcademie(); refresh(); });
   $("direction").addEventListener("change", () => { fillDirection(); refresh(); });
   $("showEtab").addEventListener("change", () => { $("etabFields").hidden = !$("showEtab").checked; refresh(); });
