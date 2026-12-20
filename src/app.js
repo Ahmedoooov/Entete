@@ -75,7 +75,7 @@
     if (v === "autre") return;
     const a = ACADEMIES[+v];
     $("acaAr").value = "الأكاديمية الجهوية للتربية والتكوين لجهة " + a.ar;
-    $("acaFr").value = "Académie Régionale d’Éducation et de Formation de la Région " + (a.fr.startsWith("l’") ? "de " + a.fr : a.fr);
+    $("acaFr").value = "Académie Régionale d’Éducation et de Formation " + (a.fr.startsWith("l’") ? "de " + a.fr : a.fr);
     $("direction").value = "0";
     fillDirection();
   }
@@ -110,7 +110,7 @@
   function wrap(ctx, text, maxW, maxLines) {
     const words = text.split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    if (tw(ctx, words.join(" ")) <= maxW || words.length === 1) return [words.join(" ")];
+    if (tw(ctx, words.join(" ")) <= maxW || words.length === 1 || maxLines < 2) return [words.join(" ")];
     let best = null;
     for (let n = 2; n <= Math.min(maxLines, words.length); n++) {
       const res = bestSplit(ctx, words, n);
@@ -246,7 +246,7 @@
       acaAr: g("acaAr"), acaFr: g("acaFr"), dirAr: g("dirAr"), dirFr: g("dirFr"),
       type: TYPES.find((t) => t.id === g("type")),
       nomAr: g("nomAr"), nomFr: g("nomFr"), extraAr: g("extraAr"), extraFr: g("extraFr"),
-      langEtab: g("langEtab"), lineBottom: $("lineBottom").checked, color: g("color"),
+      langEtab: g("langEtab"), nameLang: g("nameLang"), lineBottom: $("lineBottom").checked, color: g("color"),
     };
   }
 
@@ -266,115 +266,150 @@
     return target;
   }
 
+  // Ajuste une ligne : d'abord sur une seule ligne (en réduisant), sinon sur deux
+  function fitOne(ctx, text, weight, size, fam, maxW, minSize) {
+    const one = fit(ctx, [text], weight, size, fam, maxW, 1, minSize);
+    font(ctx, weight, one.size, fam);
+    if (tw(ctx, one.lines[0] || "") <= maxW) return one;
+    return fit(ctx, [text], weight, size, fam, maxW, 2, minSize);
+  }
+
+  // Lignes académie / direction / ligne supplémentaire, alignées ligne par ligne
+  function drawRows(ctx, s, y, o) {
+    const rows = [];
+    if (s.acaAr || s.acaFr) rows.push({ ar: s.acaAr, fr: s.acaFr, bold: true });
+    if (s.dirAr || s.dirFr) rows.push({ ar: s.dirAr, fr: s.dirFr });
+    if (s.extraAr || s.extraFr) rows.push({ ar: s.extraAr, fr: s.extraFr });
+    for (const r of rows) {
+      const sAr = r.bold ? o.sizeAr + 4 : o.sizeAr, sFr = r.bold ? o.sizeFr + 4 : o.sizeFr;
+      const wa = r.bold ? 700 : 400, wf = r.bold ? 600 : 400;
+      const fa = o.useAr && r.ar ? fitOne(ctx, r.ar, wa, sAr, F_AR, o.wAr, 30) : null;
+      const ff = o.useFr && r.fr ? fitOne(ctx, r.fr, wf, sFr, F_FR, o.wFr, 30) : null;
+      const first = y + Math.max(fa ? fa.size * 1.5 : 0, ff ? ff.size * 1.32 : 0);
+      let end = first;
+      if (fa) {
+        font(ctx, wa, fa.size, F_AR); ctx.direction = "rtl"; ctx.textAlign = o.alignAr; ctx.fillStyle = INK;
+        fa.lines.forEach((l, i) => { const b = first + i * fa.size * 1.5; ctx.fillText(l, o.xAr, b); end = Math.max(end, b); });
+      }
+      if (ff) {
+        font(ctx, wf, ff.size, F_FR); ctx.direction = "ltr"; ctx.textAlign = o.alignFr; ctx.fillStyle = INK;
+        ff.lines.forEach((l, i) => { const b = first + i * ff.size * 1.32; ctx.fillText(l, o.xFr, b); end = Math.max(end, b); });
+      }
+      y = end + 12;
+    }
+    return y;
+  }
+
+  // Nom de l'établissement sur une ligne : arabe, français ou les deux côte à côte
+  function drawSchool(ctx, s, y) {
+    const type = s.type || TYPES[0];
+    const nameAr = [type.ar, s.nomAr].filter(Boolean).join(" ");
+    const nameFr = [type.fr, s.nomFr].filter(Boolean).join(" ");
+    const showAr = s.nameLang !== "fr" && s.nomAr, showFr = s.nameLang !== "ar" && s.nomFr;
+    if (!showAr && !showFr) return y;
+    y += 24;
+    rule(ctx, W / 2 - 260, W / 2 - 20, y, 2.5);
+    rule(ctx, W / 2 + 20, W / 2 + 260, y, 2.5);
+    ctx.save(); ctx.translate(W / 2, y + 1.25); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = GOLD; ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+    const maxW = W - 2 * PAD;
+    let sa = 50, sf = 42, wA = 0, wF = 0;
+    const GAP = 80;
+    for (;;) {
+      font(ctx, 700, sa, F_AR); wA = showAr ? tw(ctx, nameAr) : 0;
+      font(ctx, 600, sf, F_FR); wF = showFr ? tw(ctx, nameFr) : 0;
+      const total = wA + wF + (showAr && showFr ? GAP : 0);
+      if (total <= maxW || sa <= 30) break;
+      sa -= 2; sf -= 2;
+    }
+    const total = wA + wF + (showAr && showFr ? GAP : 0);
+    const base = y + 14 + sa * 1.25;
+    const x0 = (W - total) / 2;
+    ctx.fillStyle = s.color; ctx.textBaseline = "alphabetic";
+    if (showFr) { font(ctx, 600, sf, F_FR); ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.fillText(nameFr, x0, base); }
+    if (showAr) { font(ctx, 700, sa, F_AR); ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillText(nameAr, x0 + total, base); }
+    if (showAr && showFr) {
+      ctx.save(); ctx.translate(x0 + wF + GAP / 2, base - sf * 0.35); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = GOLD; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+    }
+    return base + sa * 0.45;
+  }
+
   function paint(ctx, s) {
     const hasTz = s.minTz.length > 0;
     const style = (s.style !== "arfr" && !hasTz) ? "arfr" : s.style;
-    const coaH = 340;
+    const coaH = 290;
     const coaW = coa.naturalWidth ? coaH * coa.naturalWidth / coa.naturalHeight : coaH;
-    const sideW = (W - coaW) / 2 - PAD - 50;
-    const top = 30;
+    const sideW = (W - coaW) / 2 - PAD - 40;
+    const top = 22;
+    const useAr = s.langEtab !== "fr", useFr = s.langEtab !== "ar";
 
     // Bloc arabe (droite)
-    const fitAr = fit(ctx, s.minAr.length ? s.minAr : [""], 400, 52, F_AR, sideW, 3, 34);
-    const ar = { align: "right", fam: F_AR, title: ROYAUME.ar, titleSize: 52, titleWeight: 400,
-      lines: fitAr.lines, size: fitAr.size, weight: 400, lh: 1.5 };
+    const fitAr = fit(ctx, s.minAr.length ? s.minAr : [""], 400, 46, F_AR, sideW, 3, 32);
+    const ar = { align: "right", fam: F_AR, title: ROYAUME.ar, titleSize: 46, titleWeight: 400,
+      lines: fitAr.lines, size: fitAr.size, weight: 400, lh: 1.42 };
 
     // Bloc gauche : tamazight ou français
     let left;
     if (style === "arfr") {
-      const f = fit(ctx, s.minFr.length ? s.minFr : [""], 400, 48, F_FR, sideW, 3, 32);
-      left = { align: "left", fam: F_FR, title: ROYAUME.fr, titleSize: 52, titleWeight: 500, lines: f.lines, size: f.size, weight: 400, lh: 1.3 };
+      const f = fit(ctx, s.minFr.length ? s.minFr : [""], 400, 40, F_FR, sideW, 3, 30);
+      left = { align: "left", fam: F_FR, title: ROYAUME.fr, titleSize: 46, titleWeight: 500, lines: f.lines, size: f.size, weight: 400, lh: 1.28 };
     } else {
-      const f = fit(ctx, s.minTz, 400, 42, F_TZ, sideW, 3, 30);
-      left = { justify: false, align: "left", fam: F_TZ, title: ROYAUME.tz, titleSize: 44, titleWeight: 400, lines: f.lines, size: f.size, weight: 400, lh: 1.55 };
+      const f = fit(ctx, s.minTz, 400, 37, F_TZ, sideW, 3, 28);
+      left = { justify: false, align: "left", fam: F_TZ, title: ROYAUME.tz, titleSize: 39, titleWeight: 400, lines: f.lines, size: f.size, weight: 400, lh: 1.5 };
     }
-
     const hAr = measureBlock(ctx, ar), hL = measureBlock(ctx, left);
-    const bandH = Math.max(coaH, hAr, hL);
-    const mid = top + bandH / 2;
-    if (coa.complete && coa.naturalWidth) ctx.drawImage(coa, (W - coaW) / 2, mid - coaH / 2, coaW, coaH);
-    drawBlock(ctx, ar, W - PAD, mid - hAr / 2);
-    drawBlock(ctx, left, PAD, mid - hL / 2);
-    let y = top + bandH + 30;
+    const drawCoa = (cy) => { if (coa.complete && coa.naturalWidth) ctx.drawImage(coa, (W - coaW) / 2, cy, coaW, coaH); };
+    let y;
 
-    // Bloc français centré (présentation trilingue)
-    if (style === "tri" && s.minFr.length) {
-      ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillStyle = INK;
-      font(ctx, 700, 54, F_FR);
-      y += 54;
-      ctx.fillText(ROYAUME.fr, W / 2, y);
-      const t = tw(ctx, ROYAUME.fr);
-      rule(ctx, PAD, W / 2 - t / 2 - 36, y - 18, 4);
-      rule(ctx, W / 2 + t / 2 + 36, W - PAD, y - 18, 4);
-      const joined = s.minFr.join(" ");
-      const f = fit(ctx, [joined], 400, 50, F_FR, W - 2 * PAD - 80, 2, 34);
-      font(ctx, 400, f.size, F_FR);
-      ctx.fillStyle = INK;
-      f.lines.forEach((l) => { y += f.size * 1.25; ctx.fillText(l, W / 2, y); });
-      y += 30;
-      rule(ctx, PAD, W - PAD, y, 4);
-      y += 30;
-    }
-
-    // Partie établissement
-    if (s.showEtab) {
-      const useAr = s.langEtab !== "fr", useFr = s.langEtab !== "ar";
-      const colW = (useAr && useFr) ? (W - 2 * PAD) / 2 - 40 : W - 2 * PAD;
-      const rows = [];
-      if (s.acaAr || s.acaFr) rows.push({ ar: s.acaAr, fr: s.acaFr, bold: true, sAr: 46, sFr: 44 });
-      if (s.dirAr || s.dirFr) rows.push({ ar: s.dirAr, fr: s.dirFr, bold: false, sAr: 42, sFr: 40 });
-      if (s.extraAr || s.extraFr) rows.push({ ar: s.extraAr, fr: s.extraFr, bold: false, sAr: 42, sFr: 40 });
-      let yAr = y + 10, yFr = y + 10;
-      for (const r of rows) {
-        if (useAr && r.ar) {
-          const f = fit(ctx, [r.ar], r.bold ? 700 : 400, r.sAr, F_AR, colW, 2, 30);
-          font(ctx, r.bold ? 700 : 400, f.size, F_AR);
-          ctx.direction = "rtl"; ctx.textAlign = useFr ? "right" : "center"; ctx.fillStyle = INK;
-          f.lines.forEach((l) => { yAr += f.size * 1.55; ctx.fillText(l, useFr ? W - PAD : W / 2, yAr); });
-          yAr += 8;
-        }
-        if (useFr && r.fr) {
-          const f = fit(ctx, [r.fr], r.bold ? 600 : 400, r.sFr, F_FR, colW, 2, 30);
-          font(ctx, r.bold ? 600 : 400, f.size, F_FR);
-          ctx.direction = "ltr"; ctx.textAlign = useAr ? "left" : "center"; ctx.fillStyle = INK;
-          f.lines.forEach((l) => { yFr += f.size * 1.3; ctx.fillText(l, useAr ? PAD : W / 2, yFr); });
-          yFr += 18;
-        }
-        // garder les deux colonnes alignées ligne par ligne
-        const m = Math.max(yAr, yFr); yAr = m; yFr = m;
+    if (style !== "tri") {
+      // Présentation compacte : académie et direction juste sous le nom du ministère
+      drawBlock(ctx, ar, W - PAD, top);
+      drawBlock(ctx, left, PAD, top);
+      y = top + Math.max(hAr, hL) + 8;
+      if (s.showEtab) {
+        y = drawRows(ctx, s, y, { useAr, useFr, xAr: W - PAD, xFr: PAD, wAr: sideW, wFr: sideW,
+          alignAr: "right", alignFr: "left", sizeAr: 34, sizeFr: 32 });
       }
-      y = Math.max(yAr, yFr);
-
-      const type = s.type || TYPES[0];
-      const nameAr = [type.ar, s.nomAr].filter(Boolean).join(" ");
-      const nameFr = [type.fr, s.nomFr].filter(Boolean).join(" ");
-      const showAr = useAr && s.nomAr, showFr = useFr && s.nomFr;
-      if (showAr || showFr) {
-        y += 34;
-        // ornement : trait doré avec losange
-        const oy = y;
-        rule(ctx, W / 2 - 300, W / 2 - 22, oy, 2.5);
-        rule(ctx, W / 2 + 22, W / 2 + 300, oy, 2.5);
-        ctx.save(); ctx.translate(W / 2, oy + 1.25); ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = GOLD; ctx.fillRect(-8, -8, 16, 16); ctx.restore();
-        y += 12;
-        ctx.fillStyle = s.color;
-        if (showAr) {
-          const f = fit(ctx, [nameAr], 700, 62, F_AR, W - 2 * PAD, 2, 36);
-          font(ctx, 700, f.size, F_AR); ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.fillStyle = s.color;
-          f.lines.forEach((l) => { y += f.size * 1.6; ctx.fillText(l, W / 2, y); });
-        }
-        if (showFr) {
-          const f = fit(ctx, [nameFr], 600, 50, F_FR, W - 2 * PAD, 2, 32);
-          font(ctx, 600, f.size, F_FR); ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillStyle = s.color;
-          f.lines.forEach((l) => { y += f.size * (showAr ? 1.3 : 1.5); ctx.fillText(l, W / 2, y); });
-        }
+      const colH = y - top;
+      const coaTop = colH > coaH ? top + (colH - coaH) / 2 : top;
+      drawCoa(coaTop);
+      y = Math.max(y, coaTop + coaH);
+    } else {
+      // Présentation trilingue : logo officiel complet
+      const bandH = Math.max(coaH, hAr, hL);
+      const mid = top + bandH / 2;
+      drawCoa(mid - coaH / 2);
+      drawBlock(ctx, ar, W - PAD, mid - hAr / 2);
+      drawBlock(ctx, left, PAD, mid - hL / 2);
+      y = top + bandH + 16;
+      if (s.minFr.length) {
+        ctx.direction = "ltr"; ctx.textAlign = "center"; ctx.fillStyle = INK;
+        font(ctx, 700, 46, F_FR);
+        y += 46;
+        ctx.fillText(ROYAUME.fr, W / 2, y);
+        const t = tw(ctx, ROYAUME.fr);
+        rule(ctx, PAD, W / 2 - t / 2 - 30, y - 16, 3);
+        rule(ctx, W / 2 + t / 2 + 30, W - PAD, y - 16, 3);
+        const f = fit(ctx, [s.minFr.join(" ")], 400, 40, F_FR, W - 2 * PAD - 60, 2, 30);
+        font(ctx, 400, f.size, F_FR); ctx.fillStyle = INK;
+        f.lines.forEach((l) => { y += f.size * 1.22; ctx.fillText(l, W / 2, y); });
+        y += 20;
+        rule(ctx, PAD, W - PAD, y, 3);
+        y += 6;
+      }
+      if (s.showEtab) {
+        const both = useAr && useFr;
+        const colW = both ? (W - 2 * PAD) / 2 - 40 : W - 2 * PAD;
+        y = drawRows(ctx, s, y, { useAr, useFr, xAr: both ? W - PAD : W / 2, xFr: both ? PAD : W / 2, wAr: colW, wFr: colW,
+          alignAr: both ? "right" : "center", alignFr: both ? "left" : "center", sizeAr: 36, sizeFr: 34 });
       }
     }
 
-    y += 34;
-    if (s.lineBottom) { rule(ctx, PAD, W - PAD, y, 4); y += 4; }
-    y += 16;
+    if (s.showEtab) y = drawSchool(ctx, s, y);
+    y += 20;
+    if (s.lineBottom) { rule(ctx, PAD, W - PAD, y, 3); y += 3; }
+    y += 10;
     ctx.direction = "ltr";
     return Math.ceil(y);
   }
